@@ -24,7 +24,7 @@
 					"mode": "id"
 				},
 				"service": "={{ $json.data.service }}",
-				"to": "={{ $json.data.contact_address }}",
+				"to": "={{ $json.data.conversation_address }}",
 				"text": "=You said: {{ $json.data.content.text }}"
 			},
 			"id": "22222222-2222-4222-8222-222222222222",

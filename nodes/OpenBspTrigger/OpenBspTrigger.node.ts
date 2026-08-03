@@ -79,7 +79,8 @@ export class OpenBspTrigger implements INodeType {
 				name: 'direction',
 				type: 'options',
 				default: 'incoming',
-				description: 'Only trigger for messages in this direction',
+				description:
+					'Only trigger for messages in this direction. Incoming = authored by a contact (sender_address set); outgoing = sent by the organization (sender_address null).',
 				displayOptions: { show: { event: ['onMessage', 'onMessageStatus'] } },
 				options: [
 					{ name: 'Any', value: 'any' },
@@ -211,9 +212,14 @@ export class OpenBspTrigger implements INodeType {
 		const data = (bodyData.data ?? {}) as IDataObject;
 
 		// Apply filters — skip the event without starting the workflow.
+		// Direction is derived from authorship: sender_address is the contact
+		// who wrote the message, null when the organization itself spoke.
 		const direction = this.getNodeParameter('direction', 'any') as string;
-		if (direction !== 'any' && data.direction && data.direction !== direction) {
-			return { workflowData: undefined };
+		if (direction !== 'any' && bodyData.entity === 'messages') {
+			const rowDirection = data.sender_address ? 'incoming' : 'outgoing';
+			if (rowDirection !== direction) {
+				return { workflowData: undefined };
+			}
 		}
 
 		const serviceFilter = this.getNodeParameter('serviceFilter', 'any') as string;

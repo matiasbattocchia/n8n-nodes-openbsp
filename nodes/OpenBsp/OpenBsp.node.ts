@@ -118,7 +118,7 @@ async function handleMessage(
 		const row = await openbspRestRequest.call(this, 'GET', 'messages', {
 			qs: {
 				id: `eq.${messageId}`,
-				select: 'id,status,timestamp,content,direction',
+				select: 'id,status,timestamp,content,sender_address,conversation_address',
 			},
 			single: true,
 		});
@@ -138,7 +138,7 @@ async function handleMessage(
 		const context = await buildConversationContext.call(this, {
 			conversationId,
 			organizationAddress: account,
-			contactAddress: to,
+			conversationAddress: to,
 			service,
 			messageLimit: opts.messageLimit as number | undefined,
 			timeWindowDays: opts.timeWindowDays as number | undefined,
@@ -209,11 +209,12 @@ async function handleMessage(
 			});
 	}
 
+	// sender_address is omitted (null): the organization itself is speaking,
+	// which is what makes the row dispatchable.
 	const body: IDataObject = {
 		organization_address: account,
-		contact_address: to,
+		conversation_address: to,
 		service,
-		direction: 'outgoing',
 		content,
 	};
 

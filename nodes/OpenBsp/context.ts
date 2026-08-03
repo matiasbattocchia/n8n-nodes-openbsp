@@ -16,7 +16,7 @@ export const DEFAULT_TIME_WINDOW_DAYS = 7;
 export interface ContextOptions {
 	conversationId?: string;
 	organizationAddress?: string;
-	contactAddress?: string;
+	conversationAddress?: string;
 	service?: string;
 	messageLimit?: number;
 	timeWindowDays?: number;
@@ -30,7 +30,7 @@ export interface ConversationContext {
 	messages: IDataObject[];
 }
 
-const CONVERSATION_SELECT = '*,organizations(*),contacts_addresses(*,contacts(*))';
+const CONVERSATION_SELECT = '*,organizations(*)';
 
 export async function buildConversationContext(
 	this: OpenBspContext,
@@ -44,7 +44,7 @@ export async function buildConversationContext(
 			single: true,
 		})) as IDataObject;
 	} else {
-		if (!opts.organizationAddress || !opts.contactAddress) {
+		if (!opts.organizationAddress || !opts.conversationAddress) {
 			throw new Error(
 				'Provide either a Conversation ID, or both an Account and a Contact address, to build context.',
 			);
@@ -52,7 +52,7 @@ export async function buildConversationContext(
 		const rows = (await openbspRestRequest.call(this, 'GET', 'conversations', {
 			qs: {
 				organization_address: `eq.${opts.organizationAddress}`,
-				contact_address: `eq.${opts.contactAddress}`,
+				conversation_address: `eq.${opts.conversationAddress}`,
 				service: `eq.${opts.service ?? 'whatsapp'}`,
 				select: CONVERSATION_SELECT,
 				limit: 1,
@@ -84,13 +84,27 @@ export async function buildConversationContext(
 	// Queried descending to apply the limit; return chronological.
 	messages.reverse();
 
-	const { organizations, contacts_addresses, ...rest } = conversation as IDataObject & {
+	const { organizations, ...rest } = conversation as IDataObject & {
 		organizations?: IDataObject;
-		contacts_addresses?: IDataObject & { contacts?: IDataObject };
 	};
 
-	const contactAddress = (contacts_addresses as IDataObject | undefined) ?? null;
-	const contact = (contacts_addresses?.contacts as IDataObject | undefined) ?? null;
+	// The contact rides its own query: conversation_address is a soft
+	// reference (no FK), so PostgREST cannot embed contacts_addresses.
+	let contactAddress: (IDataObject & { contacts?: IDataObject }) | null = null;
+	if (conversation.conversation_address) {
+		const rows = (await openbspRestRequest.call(this, 'GET', 'contacts_addresses', {
+			qs: {
+				organization_id: `eq.${conversation.organization_id}`,
+				service: `eq.${conversation.service}`,
+				address: `eq.${conversation.conversation_address}`,
+				select: '*,contacts(*)',
+				limit: 1,
+			},
+		})) as IDataObject[];
+		contactAddress = (rows[0] as IDataObject & { contacts?: IDataObject }) ?? null;
+	}
+
+	const contact = (contactAddress?.contacts as IDataObject | undefined) ?? null;
 
 	return {
 		organization: (organizations as IDataObject | undefined) ?? null,

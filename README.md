@@ -101,7 +101,7 @@ key and project URL at their defaults; self-hosters override all three. Click
    - **Direction:** Incoming Only
 2. Add an **OpenBSP** node (Message → Send Text) connected to the trigger:
    - **Account:** `={{ $json.data.organization_address }}`
-   - **To:** `={{ $json.data.contact_address }}`
+   - **To:** `={{ $json.data.conversation_address }}`
    - **Service:** `={{ $json.data.service }}`
    - **Text:** `=You said: {{ $json.data.content.text }}`
 3. **Activate** the workflow. Activating registers the OpenBSP webhook
@@ -164,7 +164,7 @@ Ready-to-import files live in [`examples/`](examples):
 					"mode": "id"
 				},
 				"service": "={{ $json.data.service }}",
-				"to": "={{ $json.data.contact_address }}",
+				"to": "={{ $json.data.conversation_address }}",
 				"text": "=You said: {{ $json.data.content.text }}"
 			},
 			"name": "Echo back",
@@ -212,7 +212,7 @@ Connect any chat model to the AI Agent.
 				"promptType": "define",
 				"text": "={{ $json.data.content.text }}",
 				"options": {
-					"systemMessage": "=You are a helpful WhatsApp assistant for our business. Keep replies short.\n\nConversation so far (oldest to newest):\n{{ $json.context.messages.map(m => (m.direction === 'incoming' ? 'Customer' : 'Assistant') + ': ' + (m.content && m.content.text ? m.content.text : '[non-text message]')).join('\\n') }}"
+					"systemMessage": "=You are a helpful WhatsApp assistant for our business. Keep replies short.\n\nConversation so far (oldest to newest):\n{{ $json.context.messages.map(m => (m.sender_address ? 'Customer' : 'Assistant') + ': ' + (m.content && m.content.text ? m.content.text : '[non-text message]')).join('\\n') }}"
 				}
 			},
 			"name": "AI Agent",
@@ -238,7 +238,7 @@ Connect any chat model to the AI Agent.
 					"mode": "id"
 				},
 				"service": "={{ $('On incoming message').item.json.data.service }}",
-				"to": "={{ $('On incoming message').item.json.data.contact_address }}",
+				"to": "={{ $('On incoming message').item.json.data.conversation_address }}",
 				"text": "={{ $json.output }}"
 			},
 			"name": "Send reply",
@@ -281,10 +281,10 @@ incoming WhatsApp message, trimmed for readability:
 {
 	"data": {
 		"id": "msg_3f9a",
-		"direction": "incoming",
 		"conversation_id": "conv_7c2e",
 		"organization_address": "552398765432",
-		"contact_address": "5491155551234",
+		"conversation_address": "5491155551234",
+		"sender_address": "5491155551234",
 		"service": "whatsapp",
 		"timestamp": "2026-06-27T14:05:03.000Z",
 		"content": {
@@ -302,23 +302,23 @@ incoming WhatsApp message, trimmed for readability:
 			"id": "conv_7c2e",
 			"service": "whatsapp",
 			"organization_address": "552398765432",
-			"contact_address": "5491155551234"
+			"conversation_address": "5491155551234"
 		},
 		"contact": { "name": "María López", "extra": {} },
 		"contact_address": { "address": "5491155551234", "extra": {} },
 		"messages": [
 			{
-				"direction": "incoming",
+				"sender_address": "5491155551234",
 				"timestamp": "2026-06-27T14:02:11.000Z",
 				"content": { "type": "text", "kind": "text", "text": "Hi, do you have oat milk?" }
 			},
 			{
-				"direction": "outgoing",
+				"sender_address": null,
 				"timestamp": "2026-06-27T14:02:40.000Z",
 				"content": { "type": "text", "kind": "text", "text": "Yes! Oat, almond and soy." }
 			},
 			{
-				"direction": "incoming",
+				"sender_address": "5491155551234",
 				"timestamp": "2026-06-27T14:05:03.000Z",
 				"content": {
 					"type": "text",

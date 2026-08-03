@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0
+
+Tracks the OpenBSP addressing remodel (messages.direction and
+contact_address were dropped).
+
+- Sends write `conversation_address` (no `direction`); direction is now
+  derived from `sender_address` — set = authored by a contact, null = sent by
+  the organization.
+- Trigger direction filter derives from `sender_address`; webhook payloads no
+  longer carry `direction` / `contact_address`.
+- Get Context resolves conversations by `conversation_address` and fetches the
+  contact with a separate query (the FK embed is gone).
+
 ## 0.1.0
 
 Initial release.
