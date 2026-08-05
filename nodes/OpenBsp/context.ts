@@ -52,7 +52,7 @@ export async function buildConversationContext(
 		const rows = (await openbspRestRequest.call(this, 'GET', 'conversations', {
 			qs: {
 				organization_address: `eq.${opts.organizationAddress}`,
-				conversation_address: `eq.${opts.conversationAddress}`,
+				address: `eq.${opts.conversationAddress}`,
 				service: `eq.${opts.service ?? 'whatsapp'}`,
 				select: CONVERSATION_SELECT,
 				limit: 1,
@@ -88,15 +88,15 @@ export async function buildConversationContext(
 		organizations?: IDataObject;
 	};
 
-	// The contact rides its own query: conversation_address is a soft
+	// The contact rides its own query: the conversation's address is a soft
 	// reference (no FK), so PostgREST cannot embed contacts_addresses.
 	let contactAddress: (IDataObject & { contacts?: IDataObject }) | null = null;
-	if (conversation.conversation_address) {
+	if (conversation.address) {
 		const rows = (await openbspRestRequest.call(this, 'GET', 'contacts_addresses', {
 			qs: {
 				organization_id: `eq.${conversation.organization_id}`,
 				service: `eq.${conversation.service}`,
-				address: `eq.${conversation.conversation_address}`,
+				address: `eq.${conversation.address}`,
 				select: '*,contacts(*)',
 				limit: 1,
 			},
