@@ -12,6 +12,11 @@ contact_address were dropped).
   longer carry `direction` / `contact_address`.
 - Get Context resolves conversations by `conversation_address` and fetches the
   contact with a separate query (the FK embed is gone).
+- `whatsapp-web` (self-hosted bridge) added to the Service options on sends and
+  the trigger filter.
+- The Account picker filters by the selected Service — accounts are keyed
+  `(organization_id, service, address)` and the same address can exist on two
+  services.
 
 ## 0.1.0
 

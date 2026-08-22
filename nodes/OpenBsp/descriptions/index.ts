@@ -40,6 +40,7 @@ function serviceField(operations: string[]): INodeProperties {
 		default: 'whatsapp',
 		options: [
 			{ name: 'WhatsApp', value: 'whatsapp' },
+			{ name: 'WhatsApp Web', value: 'whatsapp-web' },
 			{ name: 'Instagram', value: 'instagram' },
 		],
 		displayOptions: { show: { resource: ['message'], operation: operations } },

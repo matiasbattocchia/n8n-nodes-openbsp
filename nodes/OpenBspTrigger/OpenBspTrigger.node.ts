@@ -97,6 +97,7 @@ export class OpenBspTrigger implements INodeType {
 					{ name: 'Any', value: 'any' },
 					{ name: 'Instagram', value: 'instagram' },
 					{ name: 'WhatsApp', value: 'whatsapp' },
+					{ name: 'WhatsApp Web', value: 'whatsapp-web' },
 				],
 			},
 			{
