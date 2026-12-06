@@ -163,7 +163,7 @@ export class OpenBspTrigger implements INodeType {
 				const created = (await openbspRestRequest.call(this, 'POST', 'webhooks', {
 					body: {
 						organization_id: organizationId,
-						table_name: table,
+						tables: [table],
 						operations,
 						url: webhookUrl,
 						token,
@@ -199,13 +199,16 @@ export class OpenBspTrigger implements INodeType {
 		const bodyData = this.getBodyData() as IDataObject;
 		const staticData = this.getWorkflowStaticData('node');
 
-		// Verify the shared-secret token OpenBSP sends as a bearer token.
+		// Verify the shared-secret token OpenBSP sends as a bearer token. Another
+		// token is a webhook this activation did not register (one a past
+		// activation failed to remove): 410 Gone makes OpenBSP pause it, where
+		// any other error would have it retried for days.
 		if (staticData.token) {
 			const headers = this.getHeaderData() as IDataObject;
 			const auth = (headers.authorization ?? headers.Authorization) as string | undefined;
 			if (auth !== `Bearer ${staticData.token}`) {
 				const res = this.getResponseObject();
-				res.status(403).json({ message: 'Invalid token' });
+				res.status(410).json({ message: 'Unknown webhook' });
 				return { noWebhookResponse: true };
 			}
 		}

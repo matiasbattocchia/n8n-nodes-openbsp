@@ -42,7 +42,7 @@ export class OpenBspApi implements ICredentialType {
 			default: '',
 			required: true,
 			description:
-				'Your OpenBSP API key. Find it in the OpenBSP UI under Settings → API Keys. An Admin-role key is required for the OpenBSP Trigger node.',
+				'Your OpenBSP API key. Find it in the OpenBSP UI under Settings → API Keys. An Owner-role key is required for the OpenBSP Trigger node.',
 		},
 		{
 			displayName: 'Supabase Publishable Key',

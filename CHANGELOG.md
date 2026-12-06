@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0
+
+Tracks OpenBSP's webhook rework (deliveries retried, several tables per
+webhook). Needs an OpenBSP with `webhooks.tables`.
+
+- The trigger registers its webhook with `tables` (OpenBSP's `table_name` is
+  deprecated).
+- Each event carries the delivery `id`. OpenBSP retries a delivery n8n did not
+  take, so an event can arrive twice with the same `id`.
+- A delivery with an unknown token is answered 410, which pauses that webhook
+  in OpenBSP (one left behind by an activation that failed to remove it).
+- The Trigger needs an Owner API key (Admin was documented, and is refused).
+  Each active trigger takes one of the organization's 3 webhooks.
+
 ## 0.2.0
 
 Tracks the OpenBSP addressing remodel (messages.direction and

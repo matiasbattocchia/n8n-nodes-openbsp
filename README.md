@@ -49,7 +49,7 @@ Create one **OpenBSP API** credential:
 
 | Field                        | Notes                                                                       |
 | ---------------------------- | --------------------------------------------------------------------------- |
-| **OpenBSP API Key**          | OpenBSP UI → Settings → API Keys. Admin role required for the Trigger node. |
+| **OpenBSP API Key**          | OpenBSP UI → Settings → API Keys. Owner role required for the Trigger node. |
 | **Supabase Publishable Key** | Pre-filled for the hosted instance. Self-hosters use their own.             |
 | **Supabase Project URL**     | Pre-filled for the hosted instance. Self-hosters use their own project URL. |
 
@@ -73,7 +73,7 @@ Key**. If you use the hosted instance at `web.openbsp.dev`, leave the publishabl
 key and project URL at their defaults; self-hosters override all three. Click
 **Save**, and n8n runs a connection test against your OpenBSP project.
 
-> Use an **Admin** API key if you plan to use the **OpenBSP Trigger**. It needs
+> Use an **Owner** API key if you plan to use the **OpenBSP Trigger**. It needs
 > permission to register webhooks.
 
 ### 2. Send your first message
@@ -105,7 +105,8 @@ key and project URL at their defaults; self-hosters override all three. Click
    - **Service:** `={{ $json.data.service }}`
    - **Text:** `=You said: {{ $json.data.content.text }}`
 3. **Activate** the workflow. Activating registers the OpenBSP webhook
-   automatically; deactivating removes it.
+   automatically; deactivating removes it. Each active trigger takes one of the
+   organization's 3 webhooks.
 
 ![The echo-bot workflow](images/04-echo-bot-workflow.png)
 
@@ -273,12 +274,15 @@ node, keying a session by phone number, and standing up Postgres or Redis to
 remember the conversation, you read the thread from a field that is already on
 the item.
 
-The trigger emits the changed row under `data`, plus `entity` and `action`. With
-context loading on, a `context` object is attached. Here is a real event for an
+The trigger emits the changed row under `data`, plus `id`, `entity` and
+`action`. OpenBSP retries a delivery n8n did not take, so the same event can
+start the workflow twice, with the same `id`. With context loading on, a
+`context` object is attached. Here is a real event for an
 incoming WhatsApp message, trimmed for readability:
 
 ```json
 {
+	"id": "evt_8d1a",
 	"data": {
 		"id": "msg_3f9a",
 		"conversation_id": "conv_7c2e",
