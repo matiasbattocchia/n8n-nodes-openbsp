@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import type {
 	IDataObject,
 	IHookFunctions,
@@ -12,6 +12,42 @@ import { NodeConnectionTypes } from 'n8n-workflow';
 import { buildConversationContext } from '../OpenBsp/context';
 import { listSearch } from '../OpenBsp/methods';
 import { openbspRestRequest, resolveOrganizationId } from '../OpenBsp/transport';
+
+/** How far a delivery's webhook-timestamp may be from now, in seconds. */
+const SIGNATURE_TOLERANCE_S = 5 * 60;
+
+/**
+ * Whether a delivery is OpenBSP's and unchanged: its Standard Webhooks
+ * signature (webhook-signature, an HMAC-SHA256 of
+ * `<webhook-id>.<webhook-timestamp>.<raw body>` under the webhook's
+ * signing_secret), sent within the last few minutes.
+ */
+function verifySignature(secret: string, headers: IDataObject, rawBody: Buffer): boolean {
+	const id = headers['webhook-id'];
+	const timestamp = headers['webhook-timestamp'];
+	const signatures = headers['webhook-signature'];
+	if (typeof id !== 'string' || typeof timestamp !== 'string' || typeof signatures !== 'string') {
+		return false;
+	}
+
+	const sentAt = Number(timestamp);
+	if (!Number.isInteger(sentAt) || Math.abs(Date.now() / 1000 - sentAt) > SIGNATURE_TOLERANCE_S) {
+		return false;
+	}
+
+	const expected = createHmac('sha256', Buffer.from(secret.replace(/^whsec_/, ''), 'base64'))
+		.update(`${id}.${timestamp}.`)
+		.update(rawBody)
+		.digest();
+
+	// Several space-separated signatures while a secret rotates.
+	return signatures.split(' ').some((entry) => {
+		const [version, signature] = entry.split(',');
+		if (version !== 'v1' || !signature) return false;
+		const given = Buffer.from(signature, 'base64');
+		return given.length === expected.length && timingSafeEqual(given, expected);
+	});
+}
 
 type WebhookTable = 'messages' | 'conversations';
 type WebhookOperation = 'insert' | 'update';
@@ -175,6 +211,10 @@ export class OpenBspTrigger implements INodeType {
 				const staticData = this.getWorkflowStaticData('node');
 				staticData.webhookId = created.id;
 				staticData.token = token;
+				// An OpenBSP from before signed deliveries has none.
+				if (typeof created.signing_secret === 'string') {
+					staticData.signingSecret = created.signing_secret;
+				}
 				return true;
 			},
 
@@ -190,6 +230,7 @@ export class OpenBspTrigger implements INodeType {
 				}
 				delete staticData.webhookId;
 				delete staticData.token;
+				delete staticData.signingSecret;
 				return true;
 			},
 		},
@@ -203,12 +244,25 @@ export class OpenBspTrigger implements INodeType {
 		// token is a webhook this activation did not register (one a past
 		// activation failed to remove): 410 Gone makes OpenBSP pause it, where
 		// any other error would have it retried for days.
+		const headers = this.getHeaderData() as IDataObject;
 		if (staticData.token) {
-			const headers = this.getHeaderData() as IDataObject;
 			const auth = (headers.authorization ?? headers.Authorization) as string | undefined;
 			if (auth !== `Bearer ${staticData.token}`) {
 				const res = this.getResponseObject();
 				res.status(410).json({ message: 'Unknown webhook' });
+				return { noWebhookResponse: true };
+			}
+		}
+
+		// The signature proves the body is OpenBSP's (a token can leak from a
+		// log). Activations made before signing have no secret, and keep the
+		// token alone.
+		if (typeof staticData.signingSecret === 'string') {
+			const req = this.getRequestObject();
+			if (!req.rawBody) await req.readRawBody();
+			if (!verifySignature(staticData.signingSecret, headers, req.rawBody)) {
+				const res = this.getResponseObject();
+				res.status(401).json({ message: 'Invalid signature' });
 				return { noWebhookResponse: true };
 			}
 		}

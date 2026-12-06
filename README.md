@@ -106,7 +106,9 @@ key and project URL at their defaults; self-hosters override all three. Click
    - **Text:** `=You said: {{ $json.data.content.text }}`
 3. **Activate** the workflow. Activating registers the OpenBSP webhook
    automatically; deactivating removes it. Each active trigger takes one of the
-   organization's 3 webhooks.
+   organization's 3 webhooks. The trigger checks each delivery's signature, so
+   only OpenBSP can start the workflow. Don't rotate that webhook's signing
+   secret in OpenBSP; deactivate and activate the workflow instead.
 
 ![The echo-bot workflow](images/04-echo-bot-workflow.png)
 

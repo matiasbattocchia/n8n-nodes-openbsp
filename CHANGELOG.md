@@ -11,6 +11,10 @@ webhook). Needs an OpenBSP with `webhooks.tables`.
   take, so an event can arrive twice with the same `id`.
 - A delivery with an unknown token is answered 410, which pauses that webhook
   in OpenBSP (one left behind by an activation that failed to remove it).
+- The trigger checks each delivery's signature (Standard Webhooks, with the
+  secret OpenBSP returns at activation) and answers 401 to a bad one. A
+  workflow activated before 0.3.0 checks the token alone until it is
+  reactivated.
 - The Trigger needs an Owner API key (Admin was documented, and is refused).
   Each active trigger takes one of the organization's 3 webhooks.
 
