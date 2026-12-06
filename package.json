@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-openbsp",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"description": "Send and receive WhatsApp and Instagram messages through OpenBSP — the open-source WhatsApp/Instagram Business Platform on Meta's official Cloud API.",
 	"license": "MIT",
 	"homepage": "https://github.com/matiasbattocchia/n8n-nodes-openbsp#readme",

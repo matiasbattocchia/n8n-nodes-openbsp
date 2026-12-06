@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1
+
+Tracks OpenBSP's webhook vault: needs an OpenBSP with `webhooks.vault`.
+
+- The trigger writes its webhook's token to `vault` and reads the signing
+  secret from `decrypted_vault`: OpenBSP's `webhooks.token` is deprecated, to
+  be removed on 2027-01-06, and `signing_secret` is gone. A workflow 0.3.0
+  activated keeps its secret; one it activates from now on checks the token
+  alone, and none activates once `token` is removed.
+
 ## 0.3.0
 
 Tracks OpenBSP's webhook rework (deliveries retried, several tables per

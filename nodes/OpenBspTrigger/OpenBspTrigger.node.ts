@@ -196,24 +196,28 @@ export class OpenBspTrigger implements INodeType {
 
 				const token = randomUUID();
 
+				// OpenBSP keeps the token and the signing secret in the webhook's
+				// vault; decrypted_vault reads them back (named columns: a write's
+				// return refuses it beside `*`).
 				const created = (await openbspRestRequest.call(this, 'POST', 'webhooks', {
+					qs: { select: 'id,decrypted_vault' },
 					body: {
 						organization_id: organizationId,
 						tables: [table],
 						operations,
 						url: webhookUrl,
-						token,
+						vault: { token },
 					},
 					prefer: ['return=representation'],
 					single: true,
-				})) as IDataObject;
+				})) as { id: string; decrypted_vault?: { signing_secret?: string } | null };
 
 				const staticData = this.getWorkflowStaticData('node');
 				staticData.webhookId = created.id;
 				staticData.token = token;
-				// An OpenBSP from before signed deliveries has none.
-				if (typeof created.signing_secret === 'string') {
-					staticData.signingSecret = created.signing_secret;
+				const signingSecret = created.decrypted_vault?.signing_secret;
+				if (typeof signingSecret === 'string') {
+					staticData.signingSecret = signingSecret;
 				}
 				return true;
 			},
