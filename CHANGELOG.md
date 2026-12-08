@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0
+
+Tracks OpenBSP's new `contacts` table: needs an OpenBSP with it.
+
+- The Contact resource works against it: Get, Search, Create, Update and
+  Delete. A contact's addresses are phones, handles or service IDs.
+- Search matches the name (case-insensitive, partial), and a phone number also
+  finds the contacts holding it.
+- Get Context (and the trigger's Load Conversation Context) finds the contact
+  holding the conversation's address: `contact` is a `contacts` row.
+
 ## 0.3.1
 
 Tracks OpenBSP's webhook vault: needs an OpenBSP with `webhooks.vault`.

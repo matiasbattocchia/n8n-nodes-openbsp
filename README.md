@@ -310,7 +310,12 @@ incoming WhatsApp message, trimmed for readability:
 			"organization_address": "552398765432",
 			"conversation_address": "5491155551234"
 		},
-		"contact": { "name": "María López", "extra": {} },
+		"contact": {
+			"id": "ct_5a0e",
+			"name": "María López",
+			"addresses": [{ "phone": "5491155551234" }],
+			"notes": "Prefers oat milk"
+		},
 		"contact_address": { "address": "5491155551234", "extra": {} },
 		"messages": [
 			{
@@ -376,9 +381,15 @@ The **OpenBSP** action node, by resource:
 | ---------------- | ------------------------------------------------------------------------------------------------- |
 | **Message**      | Send Text · Send Media · Send Template · Send Location · Send Contacts · Get Status · Get Context |
 | **Conversation** | Get · Get Many                                                                                    |
-| **Contact**      | Search · Get · Create                                                                             |
+| **Contact**      | Search · Get · Create · Update · Delete                                                           |
 | **Template**     | Get Many                                                                                          |
 | **Account**      | Get Many                                                                                          |
+
+A **Contact** is one of the organization's contacts in OpenBSP: a name, notes,
+and the addresses that reach them, each a **Phone** (reaches WhatsApp and
+WhatsApp Web), a **Handle** or a **Service ID** on a service. **Search**
+matches the name, and a phone number also finds the contacts holding it.
+**Update** replaces the addresses with the ones given.
 
 The **OpenBSP Trigger** fires on **On Message**, **On Message Status**, or **On
 Conversation**, with **Direction** (incoming / outgoing / any) and **Service**

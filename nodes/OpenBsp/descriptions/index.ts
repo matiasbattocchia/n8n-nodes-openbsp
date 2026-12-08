@@ -61,6 +61,86 @@ function toField(operations: string[]): INodeProperties {
 	};
 }
 
+/** A contact's addresses: phone numbers, handles or service IDs. */
+function addressesField(): INodeProperties {
+	return {
+		displayName: 'Addresses',
+		name: 'addresses',
+		type: 'fixedCollection',
+		typeOptions: { multipleValues: true },
+		placeholder: 'Add Address',
+		default: {},
+		description: 'Phone numbers, handles or service IDs that reach the contact (up to 50)',
+		options: [
+			{
+				displayName: 'Address',
+				name: 'address',
+				values: [
+					{
+						displayName: 'Kind',
+						name: 'kind',
+						type: 'options',
+						default: 'phone',
+						options: [
+							{
+								name: 'Handle',
+								value: 'username',
+								description: "The contact's username on the service, with or without the @",
+							},
+							{
+								name: 'Phone',
+								value: 'phone',
+								description:
+									'A phone number, country code first. It reaches WhatsApp and WhatsApp Web.',
+							},
+							{
+								name: 'Service ID',
+								value: 'address',
+								description: "The service's own ID for the contact",
+							},
+						],
+					},
+					{
+						displayName: 'Service',
+						name: 'service',
+						type: 'options',
+						default: 'instagram',
+						options: [
+							{ name: 'Instagram', value: 'instagram' },
+							{ name: 'Slack', value: 'slack' },
+							{ name: 'TikTok', value: 'tiktok' },
+							{ name: 'WhatsApp', value: 'whatsapp' },
+							{ name: 'WhatsApp Web', value: 'whatsapp-web' },
+						],
+						displayOptions: { show: { kind: ['username', 'address'] } },
+					},
+					{
+						displayName: 'Value',
+						name: 'value',
+						type: 'string',
+						default: '',
+						required: true,
+						placeholder: 'e.g. +54 11 3352-5396 or baile.y.vino',
+						description:
+							'The phone number (any punctuation is dropped), the handle, or the ID, as the Kind says',
+					},
+				],
+			},
+		],
+	};
+}
+
+function notesField(): INodeProperties {
+	return {
+		displayName: 'Notes',
+		name: 'notes',
+		type: 'string',
+		typeOptions: { rows: 4 },
+		default: '',
+		description: 'Up to 4,000 characters',
+	};
+}
+
 export const properties: INodeProperties[] = [
 	{
 		displayName: 'Resource',
@@ -444,10 +524,16 @@ export const properties: INodeProperties[] = [
 		displayOptions: { show: { resource: ['contact'] } },
 		options: [
 			{
-				name: 'Search',
-				value: 'search',
-				action: 'Search contacts',
-				description: 'Find contacts by name',
+				name: 'Create',
+				value: 'create',
+				action: 'Create a contact',
+				description: 'Create a contact with a name, and optionally addresses and notes',
+			},
+			{
+				name: 'Delete',
+				value: 'delete',
+				action: 'Delete a contact',
+				description: 'Delete a contact by ID',
 			},
 			{
 				name: 'Get',
@@ -456,10 +542,16 @@ export const properties: INodeProperties[] = [
 				description: 'Get a contact by ID',
 			},
 			{
-				name: 'Create',
-				value: 'create',
-				action: 'Create a contact',
-				description: 'Create a new contact',
+				name: 'Search',
+				value: 'search',
+				action: 'Search contacts',
+				description: 'Find contacts by name, or by a phone number they hold',
+			},
+			{
+				name: 'Update',
+				value: 'update',
+				action: 'Update a contact',
+				description: "Change a contact's name, addresses or notes",
 			},
 		],
 		default: 'search',
@@ -469,7 +561,9 @@ export const properties: INodeProperties[] = [
 		name: 'searchTerm',
 		type: 'string',
 		default: '',
-		description: 'Matched against contact name (case-insensitive)',
+		placeholder: 'e.g. María or +54 11 3352-5396',
+		description:
+			'Matched against the name (case-insensitive, partial). A phone number also finds the contacts holding it. Leave empty to list every contact.',
 		displayOptions: { show: { resource: ['contact'], operation: ['search'] } },
 	},
 	{
@@ -478,7 +572,10 @@ export const properties: INodeProperties[] = [
 		type: 'string',
 		default: '',
 		required: true,
-		displayOptions: { show: { resource: ['contact'], operation: ['get'] } },
+		description: "The contact's ID (UUID)",
+		displayOptions: {
+			show: { resource: ['contact'], operation: ['get', 'update', 'delete'] },
+		},
 	},
 	{
 		displayName: 'Name',
@@ -486,7 +583,43 @@ export const properties: INodeProperties[] = [
 		type: 'string',
 		default: '',
 		required: true,
+		description: 'A person or an entity, up to 200 characters',
 		displayOptions: { show: { resource: ['contact'], operation: ['create'] } },
+	},
+	{
+		displayName: 'Additional Fields',
+		name: 'contactFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
+		displayOptions: { show: { resource: ['contact'], operation: ['create'] } },
+		options: [addressesField(), notesField()],
+	},
+	{
+		displayName: 'Update Fields',
+		name: 'updateFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
+		displayOptions: { show: { resource: ['contact'], operation: ['update'] } },
+		options: [
+			{
+				...addressesField(),
+				description:
+					"Replace the contact's addresses with these (up to 50). Added with none, the contact keeps no address.",
+			},
+			{
+				displayName: 'Name',
+				name: 'name',
+				type: 'string',
+				default: '',
+				description: 'A person or an entity, up to 200 characters',
+			},
+			{
+				...notesField(),
+				description: 'Up to 4,000 characters. Added empty, it clears the notes.',
+			},
+		],
 	},
 
 	// ---------------------------------------------------------------- Template

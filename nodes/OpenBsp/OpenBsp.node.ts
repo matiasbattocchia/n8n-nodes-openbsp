@@ -18,6 +18,7 @@ import {
 	templateContent,
 	textContent,
 } from './content';
+import { contactAddresses, holdsAddress, pgrstValue, phoneFromTerm } from './contacts';
 import { buildConversationContext } from './context';
 import { openbspEdgeRequest, openbspRestRequest, resolveOrganizationId } from './transport';
 
@@ -262,29 +263,77 @@ async function handleContact(
 	if (operation === 'get') {
 		const contactId = this.getNodeParameter('contactId', i) as string;
 		const row = await openbspRestRequest.call(this, 'GET', 'contacts', {
-			qs: { id: `eq.${contactId}`, select: '*,contacts_addresses(*)' },
+			qs: { id: `eq.${contactId}`, select: '*' },
 			single: true,
 		});
 		return toItems(row);
 	}
 
-	if (operation === 'create') {
-		const name = this.getNodeParameter('name', i) as string;
-		const created = await openbspRestRequest.call(this, 'POST', 'contacts', {
-			body: { name },
+	// Returns the deleted contact; an ID that names none is an error.
+	if (operation === 'delete') {
+		const contactId = this.getNodeParameter('contactId', i) as string;
+		const deleted = await openbspRestRequest.call(this, 'DELETE', 'contacts', {
+			qs: { id: `eq.${contactId}` },
 			prefer: ['return=representation'],
+			single: true,
+		});
+		return toItems(deleted);
+	}
+
+	if (operation === 'create') {
+		const fields = this.getNodeParameter('contactFields', i, {}) as IDataObject;
+		const body: IDataObject = {
+			organization_id: await resolveOrganizationId.call(this),
+			name: this.getNodeParameter('name', i) as string,
+			addresses: contactAddresses(fields.addresses as IDataObject | undefined),
+		};
+		if (fields.notes) body.notes = fields.notes;
+
+		const created = await openbspRestRequest.call(this, 'POST', 'contacts', {
+			body,
+			prefer: ['return=representation'],
+			single: true,
 		});
 		return toItems(created);
 	}
 
-	// search
-	const searchTerm = this.getNodeParameter('searchTerm', i, '') as string;
+	if (operation === 'update') {
+		const contactId = this.getNodeParameter('contactId', i) as string;
+		const fields = this.getNodeParameter('updateFields', i, {}) as IDataObject;
+		const body: IDataObject = {};
+		if (fields.name !== undefined) body.name = fields.name;
+		if (fields.notes !== undefined) body.notes = fields.notes || null;
+		if (fields.addresses !== undefined) {
+			body.addresses = contactAddresses(fields.addresses as IDataObject);
+		}
+		if (!Object.keys(body).length) {
+			throw new NodeOperationError(
+				this.getNode(),
+				'Add a field to update: Addresses, Name or Notes',
+				{ itemIndex: i },
+			);
+		}
+
+		const updated = await openbspRestRequest.call(this, 'PATCH', 'contacts', {
+			qs: { id: `eq.${contactId}` },
+			body,
+			prefer: ['return=representation'],
+			single: true,
+		});
+		return toItems(updated);
+	}
+
+	// search: the name, case-insensitive and partial; a phone number also finds
+	// the contacts holding it.
+	const term = (this.getNodeParameter('searchTerm', i, '') as string).trim();
 	const returnAll = this.getNodeParameter('returnAll', i, false) as boolean;
-	const qs: IDataObject = {
-		select: '*,contacts_addresses(*)',
-		order: 'name.asc',
-	};
-	if (searchTerm) qs.name = `ilike.*${searchTerm}*`;
+	const qs: IDataObject = { select: '*', order: 'name.asc' };
+	if (term) {
+		const filters = [`name.ilike.${pgrstValue(`*${term}*`)}`];
+		const phone = phoneFromTerm(term);
+		if (phone) filters.push(holdsAddress({ phone }));
+		qs.or = `(${filters.join(',')})`;
+	}
 	if (!returnAll) qs.limit = this.getNodeParameter('limit', i, 50) as number;
 
 	const rows = await openbspRestRequest.call(this, 'GET', 'contacts', { qs });

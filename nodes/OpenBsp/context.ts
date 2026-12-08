@@ -1,4 +1,5 @@
 import type { IDataObject } from 'n8n-workflow';
+import { type ContactAddress, holdsAddress } from './contacts';
 import { type OpenBspContext, openbspRestRequest } from './transport';
 
 /**
@@ -88,23 +89,25 @@ export async function buildConversationContext(
 		organizations?: IDataObject;
 	};
 
-	// The contact rides its own query: the conversation's address is a soft
-	// reference (no FK), so PostgREST cannot embed contacts_addresses.
-	let contactAddress: (IDataObject & { contacts?: IDataObject }) | null = null;
+	// The contact address and the contact ride their own queries: the
+	// conversation's address is a soft reference (no FK), and a contact finds
+	// its addresses by what they say.
+	let contactAddress: IDataObject | null = null;
+	let contact: IDataObject | null = null;
 	if (conversation.address) {
 		const rows = (await openbspRestRequest.call(this, 'GET', 'contacts_addresses', {
 			qs: {
 				organization_id: `eq.${conversation.organization_id}`,
+				organization_address: `eq.${conversation.organization_address}`,
 				service: `eq.${conversation.service}`,
 				address: `eq.${conversation.address}`,
-				select: '*,contacts(*)',
+				select: '*',
 				limit: 1,
 			},
 		})) as IDataObject[];
-		contactAddress = (rows[0] as IDataObject & { contacts?: IDataObject }) ?? null;
+		contactAddress = rows[0] ?? null;
+		contact = await findContact.call(this, conversation, contactAddress?.extra as IDataObject);
 	}
-
-	const contact = (contactAddress?.contacts as IDataObject | undefined) ?? null;
 
 	return {
 		organization: (organizations as IDataObject | undefined) ?? null,
@@ -113,4 +116,39 @@ export async function buildConversationContext(
 		contact_address: contactAddress,
 		messages,
 	};
+}
+
+/**
+ * The organization's contact holding the conversation's address: the
+ * service's ID, the number on WhatsApp (the address, or the phone number the
+ * address book files beside a user ID), or the handle the address book files.
+ * An address can be in two contacts; the first by name is taken.
+ */
+async function findContact(
+	this: OpenBspContext,
+	conversation: IDataObject,
+	extra: IDataObject | null | undefined,
+): Promise<IDataObject | null> {
+	const service = conversation.service as string;
+	const address = conversation.address as string;
+	const held: ContactAddress[] = [{ service, address }];
+
+	if (service === 'whatsapp' || service === 'whatsapp-web') {
+		const phone = /^\d+$/.test(address) ? address : (extra?.phone_number as string | undefined);
+		if (phone) held.push({ phone });
+	}
+
+	const username = extra?.username as string | undefined;
+	if (username) held.push({ service, username: username.replace(/^@/, '').toLowerCase() });
+
+	const rows = (await openbspRestRequest.call(this, 'GET', 'contacts', {
+		qs: {
+			organization_id: `eq.${conversation.organization_id}`,
+			or: `(${held.map(holdsAddress).join(',')})`,
+			select: '*',
+			order: 'name.asc',
+			limit: 1,
+		},
+	})) as IDataObject[];
+	return rows[0] ?? null;
 }
