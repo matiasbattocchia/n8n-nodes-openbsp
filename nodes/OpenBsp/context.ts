@@ -1,5 +1,5 @@
 import type { IDataObject } from 'n8n-workflow';
-import { type ContactAddress, holdsAddress } from './contacts';
+import { type ContactAddress, holdsAddress, phoneFromTerm } from './contacts';
 import { type OpenBspContext, openbspRestRequest } from './transport';
 
 /**
@@ -133,9 +133,13 @@ async function findContact(
 	const address = conversation.address as string;
 	const held: ContactAddress[] = [{ service, address }];
 
+	// A number as contacts keep it: an Argentine mobile filed without its 9
+	// gets it.
 	if (service === 'whatsapp' || service === 'whatsapp-web') {
-		const phone = /^\d+$/.test(address) ? address : (extra?.phone_number as string | undefined);
-		if (phone) held.push({ phone });
+		for (const number of new Set([address, extra?.phone_number as string | undefined])) {
+			const phone = number && /^\d+$/.test(number) ? phoneFromTerm(number) : undefined;
+			if (phone) held.push({ phone });
+		}
 	}
 
 	const username = extra?.username as string | undefined;
